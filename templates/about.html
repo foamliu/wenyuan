@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}关于 · {{ site_name }}{% endblock %}
+{% block description %}了解 {{ site_name }} 的定位、学科分类、提交指南、许可协议与联系方式。{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('index') }}">首页</a><span>/</span>关于</div>
+    <h1>关于{{ site_name }}</h1>
+    <p class="page-lead">{{ site_desc }}</p>
+
+    <div class="abstract-text" style="font-family:var(--sans);font-size:15px">
+      {{ site_name }}（{{ site_name_en }}）参考 arXiv.org 的组织方式，面向中文写作的科研与工程团队，
+      提供预印本的上传、公开、检索与引用服务。平台不做同行评议，论文一经提交即时公开，
+      由作者对内容负责；读者可在摘要页留言联系作者，或通过管理员处理侵权与违规内容。
+    </div>
+
+    <div class="abstract-label" id="categories">学科分类</div>
+    <table class="meta-table">
+      {% for c in categories %}
+        <tr>
+          <th style="width:110px"><a class="mono" href="{{ url_for('category_list', code=c.code) }}">{{ c.code }}</a></th>
+          <td>
+            <strong><a href="{{ url_for('category_list', code=c.code) }}">{{ c.name_zh }}</a></strong>
+            <span class="muted small">· {{ c.name_en }} · 已收录 {{ cat_counts.get(c.code, 0) }} 篇</span>
+            <div class="small muted">{{ c.description }}</div>
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+
+    <div class="abstract-label" id="guidelines">提交指南</div>
+    <ol style="line-height:2;padding-left:22px">
+      <li><strong>准备 PDF：</strong>建议使用 LaTeX 或 Word 导出 A4、正文可选中文本的 PDF；扫描件将无法被全文检索。</li>
+      <li><strong>填写元数据：</strong>标题、作者、摘要须为中文，摘要建议 200–1500 字，突出问题、方法与结论。</li>
+      <li><strong>选择分类：</strong>主分类决定论文进入哪个列表；交叉分类用于跨学科检索。</li>
+      <li><strong>上传并确认：</strong>单文件上限 {{ max_upload_mb }} MB、400 页；重复的 PDF（按 SHA-256 判定）会被拒绝。</li>
+      <li><strong>获得编号：</strong>提交成功后立即生成 <span class="mono">WY-年份-序号</span>，可用于引用与分享。</li>
+      <li><strong>更新与撤稿：</strong>新版本请重新提交并在备注中注明「v2 替换 WY-…」；撤稿请联系管理员。</li>
+    </ol>
+
+    <div class="abstract-label" id="license">许可协议</div>
+    <table class="meta-table">
+      {% for code, desc in licenses %}
+        <tr><th style="width:150px">{{ code }}</th><td>{{ desc }}</td></tr>
+      {% endfor %}
+    </table>
+
+    <div class="abstract-label" id="disclaimer">免责与内容责任声明</div>
+
+    <div style="border:1px solid #e2ddd5;border-left:3px solid #a4161a;background:#fdfcfa;padding:14px 18px;margin:0 0 16px">
+      <p style="margin:0 0 10px;font-weight:600">非商业 · 仅供学习与研究</p>
+      <p style="margin:0;font-size:14px;line-height:1.9;color:#444">
+        {{ site_name }} 为<strong>非营利的学术交流平台</strong>，不收取任何费用，
+        不设广告、不做付费推广，不从事任何商业经营行为。
+        站内全部内容仅供个人学习、教学与研究参考之用。
+      </p>
+    </div>
+
+    <table class="meta-table">
+      <tr>
+        <th style="width:130px">平台性质</th>
+        <td>非商业性学术交流平台。作为<strong>信息存储空间服务提供者</strong>，仅提供论文的存储、展示与检索，不对内容进行编辑、改写、翻译或改编。</td>
+      </tr>
+      <tr>
+        <th>内容来源</th>
+        <td>论文由<strong>作者本人或经授权的提交者</strong>自愿上传。上传者须保证其拥有该内容的完整权利或合法授权。</td>
+      </tr>
+      <tr>
+        <th>权利归属</th>
+        <td>论文<strong>著作权归原作者所有</strong>。平台不主张任何权利，亦不因展示而取得授权。</td>
+      </tr>
+      <tr>
+        <th>不做同行评议</th>
+        <td>平台不进行学术质量审查或背书。预印本未经同行评议，不构成正式发表，不应视为已被学术共同体认可。</td>
+      </tr>
+      <tr>
+        <th>通知—删除</th>
+        <td>权利人如认为站内内容侵犯其合法权益，请依 <a href="#contact">下方申诉渠道</a> 提交通知。平台将依法及时核实并采取<strong>删除、屏蔽</strong>等措施，并保留相关记录。</td>
+      </tr>
+      <tr>
+        <th>上传者责任</th>
+        <td>因上传内容引发的著作权、专利权、名誉权、保密义务等一切法律责任，<strong>由上传者自行承担</strong>。平台在接到有效通知后履行删除义务的，不承担赔偿责任。</td>
+      </tr>
+      <tr>
+        <th>禁止上传</th>
+        <td>不得上传：未经授权的他人作品译本或改编件、涉密内容、抄袭剽窃内容、违反法律法规或公序良俗的内容。</td>
+      </tr>
+    </table>
+
+    <p class="small muted" style="margin-top:12px">
+      本声明依据《中华人民共和国民法典》第一千一百九十四条至第一千一百九十七条、
+      《信息网络传播权保护条例》第十四条至第十七条关于「通知—删除」规则的精神制定。
+      本声明不构成法律意见。
+    </p>
+
+    <div class="abstract-label" id="contact">联系与申诉</div>
+    <p style="margin:0 0 10px">
+      内容侵权、涉密、作者署名争议等，请邮件联系平台管理员，并附上论文编号与证明材料：
+      <a href="mailto:foamliu@gmail.com">foamliu@gmail.com</a>（示例地址，部署后请替换为真实邮箱）。
+    </p>
+    <p class="small muted">
+      管理员入口：<a href="{{ url_for('admin_login') }}">/admin</a>。管理口令由部署者通过环境变量
+      <span class="mono">WY_ADMIN_PASSWORD</span> 配置。
+    </p>
+
+    <div class="abstract-label">开放接口</div>
+    <ul style="line-height:2">
+      <li><a href="{{ url_for('rss') }}">/rss.xml</a> — 最新 40 篇预印本的 RSS 订阅。</li>
+      <li><a href="{{ url_for('api_papers') }}">/api/papers.json</a> — 最新论文 JSON；支持 <span class="mono">?cat=cs.CL</span> 与 <span class="mono">?q=关键词</span>。</li>
+      <li><span class="mono">/pdf/&lt;编号&gt;</span> — PDF 在线地址；<span class="mono">/pdf/&lt;编号&gt;/download</span> — 下载并计数。</li>
+    </ul>
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>快速开始</h3>
+      <ul class="cat-nav">
+        <li><a href="{{ url_for('submit') }}"><span>提交论文</span></a></li>
+        <li><a href="{{ url_for('index') }}"><span>浏览最新</span></a></li>
+        <li><a href="{{ url_for('search', q='大语言模型') }}"><span>检索示例</span></a></li>
+      </ul>
+    </div>
+    <div class="side-block">
+      <h3>平台数据</h3>
+      <div class="stat-row"><span>公开论文</span><strong>{{ stats.total }}</strong></div>
+      <div class="stat-row"><span>累计浏览</span><strong>{{ stats.views }}</strong></div>
+      <div class="stat-row"><span>PDF 下载</span><strong>{{ stats.downloads }}</strong></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

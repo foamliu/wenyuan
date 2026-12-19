@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="文渊预印本">
+  <rect width="64" height="64" rx="12" fill="#a4161a"/>
+  <path d="M18 16h20c5 0 8 3 8 8v24H26c-5 0-8-3-8-8V16z" fill="#fffdf8" opacity=".95"/>
+  <path d="M38 16c4.5 0 8 3.5 8 8h-8v-8z" fill="#efd2d2"/>
+  <g fill="#a4161a">
+    <rect x="24" y="27" width="16" height="2.4" rx="1.2"/>
+    <rect x="24" y="33" width="13" height="2.4" rx="1.2"/>
+    <rect x="24" y="39" width="15" height="2.4" rx="1.2"/>
+  </g>
+</svg>

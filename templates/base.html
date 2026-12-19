@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site_name }} · {{ site_tagline }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ site_desc }}{% endblock %}">
+<meta name="theme-color" content="#a4161a">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{% block og_title %}{{ site_name }} · {{ site_tagline }}{% endblock %}">
+<meta property="og:description" content="{% block og_description %}{{ site_desc }}{% endblock %}">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="{{ site_name }} 最新预印本" href="{{ url_for('rss') }}">
+{% block head_extra %}{% endblock %}
+</head>
+<body>
+<div class="top-strip">
+  <div class="wrap">
+    <a href="{{ url_for('index') }}">{{ site_name }} · {{ site_name_en }}</a>
+    <span class="sep hide-sm">|</span>
+    <span class="hide-sm">开放获取 · 即时公开 · 免费提交</span>
+    <span class="spacer"></span>
+    <a href="{{ url_for('rss') }}">RSS</a>
+    <span class="sep">|</span>
+    <a href="{{ url_for('api_papers') }}">API</a>
+    <span class="sep">|</span>
+    {% if current_user %}
+      <a href="{{ url_for('user_auth.account') }}">{{ current_user.name }}</a>
+      <span class="sep">|</span>
+    {% else %}
+      <a href="{{ url_for('user_auth.login') }}">登录</a>
+      <span class="sep">|</span>
+    {% endif %}
+    {% if is_admin %}
+      <a href="{{ url_for('admin_dashboard') }}">管理后台</a>
+    {% else %}
+      <a href="{{ url_for('admin_login') }}">管理</a>
+    {% endif %}
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="{{ site_name }} 首页">
+      <span class="brand-mark" aria-hidden="true">先论</span>
+      <span class="brand-text">
+        <strong>{{ site_name }}</strong>
+        <em>{{ site_name_en }}</em>
+      </span>
+    </a>
+    <form class="header-search" action="{{ url_for('search') }}" method="get" role="search">
+      <input type="search" name="q" value="{{ request.args.get('q', '') }}"
+             placeholder="检索标题、作者、摘要或 PDF 全文…" aria-label="检索论文" autocomplete="off">
+      <button type="submit">检索</button>
+    </form>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="{{ url_for('index') }}">首页</a>
+      <a href="{{ url_for('about') }}">关于</a>
+      <a href="{{ url_for('submit') }}" class="btn btn-primary">提交论文</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap {% block main_class %}{% endblock %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'success' if category == 'success' else 'error' }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div>
+        <h4>{{ site_name }}</h4>
+        <p style="margin:0 0 10px">{{ site_desc }}</p>
+        <p style="margin:0">本站为学术交流用途的开放平台，论文版权归作者所有。</p>
+        <p style="margin:6px 0 0;font-size:12px;color:#8a8580">
+          <strong>非商业 · 仅供学习与研究</strong>：平台不收费、无广告、不从事商业经营；
+          仅提供存储与检索服务，不编辑、不翻译、不改编内容；
+          内容由上传者自行上传并对其合法性负责。
+          <a href="{{ url_for('about') }}#disclaimer">完整免责声明</a>
+        </p>
+      </div>
+      <div>
+        <h4>浏览</h4>
+        <ul>
+          <li><a href="{{ url_for('index') }}">最新预印本</a></li>
+          {% for c in categories[:4] %}
+            <li><a href="{{ url_for('category_list', code=c.code) }}">{{ c.name_zh }}</a></li>
+          {% endfor %}
+          <li><a href="{{ url_for('about') }}">全部学科分类</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>参与</h4>
+        <ul>
+          <li><a href="{{ url_for('submit') }}">提交论文</a></li>
+          <li><a href="{{ url_for('about') }}#guidelines">提交指南</a></li>
+          <li><a href="{{ url_for('about') }}#license">许可协议</a></li>
+          <li><a href="{{ url_for('about') }}#contact">联系我们</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>接口</h4>
+        <ul>
+          <li><a href="{{ url_for('rss') }}">RSS 订阅</a></li>
+          <li><a href="{{ url_for('api_papers') }}">JSON API</a></li>
+          <li><a href="{{ url_for('api_papers', cat='cs.CL') }}">cs.CL 论文</a></li>
+          <li><a href="{{ url_for('admin_login') }}">管理入口</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© {{ current_year }} {{ site_name }} · {{ site_name_en }}</span>
+      <span>已公开 {{ stats.total }} 篇 · 累计浏览 {{ stats.views }} · 下载 {{ stats.downloads }}</span>
+      <span class="footer-beian">
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">沪ICP备2025149826号-2</a>
+      </span>
+    </div>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

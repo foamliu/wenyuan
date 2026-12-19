@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "macros.html" import paper_item %}
+
+{% block title %}{{ site_name }} · {{ site_tagline }}{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <section class="hero">
+      <h1>让中文学术成果<br>第一时间被看见</h1>
+      <p>
+        {{ site_name }}是一个面向中文科研工作者的开放预印本平台。上传 PDF 即可发布，
+        无需等待期刊审稿；每篇论文都会获得可引用的编号、稳定的访问地址与 PDF 全文检索能力。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('submit') }}">提交论文 PDF</a>
+        <a class="btn" href="{{ url_for('search', q='大语言模型') }}">检索「大语言模型」</a>
+        <a class="btn btn-ghost" href="{{ url_for('about') }}">了解平台规则</a>
+      </div>
+      <div class="hero-facts">
+        <div><strong>{{ stats.total }}</strong>公开预印本</div>
+        <div><strong>{{ stats.cats_used }}</strong>个学科分类</div>
+        <div><strong>{{ stats.views }}</strong>累计阅读</div>
+        <div><strong>{{ stats.downloads }}</strong>PDF 下载</div>
+      </div>
+    </section>
+
+    {% if featured %}
+      <div class="section-head" style="margin-bottom:14px">
+        <h2>编辑推荐</h2>
+        <span class="muted small">由平台编辑挑选的近期佳作</span>
+      </div>
+      <div class="featured-grid">
+        {% for p in featured %}
+          <article class="featured-card">
+            <span class="id">{{ p.identifier }}</span>
+            <h3><a href="{{ url_for('abstract_page', identifier=p.identifier) }}">{{ p.title }}</a></h3>
+            <p>{{ p.abstract|truncate(110, True, '…') }}</p>
+            <div class="paper-meta">
+              <span class="tag tag-accent">{{ category_map[p.category].name_zh }}</span>
+              <span>{{ p.created_at|fmt_date }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="section-head" style="margin-top:34px">
+      <h2>最新提交</h2>
+      <span class="muted small">按提交时间倒序</span>
+    </div>
+
+    {% if latest %}
+      {% for p in latest %}{{ paper_item(p) }}{% endfor %}
+      <p class="small muted" style="margin-top:22px">
+        想浏览更多？请从右侧选择学科分类，或使用顶部检索框（支持 PDF 全文）。
+      </p>
+    {% else %}
+      <div class="empty" style="margin-top:18px">
+        平台还没有论文。<a href="{{ url_for('submit') }}">成为第一位提交者 →</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>学科分类</h3>
+      <ul class="cat-nav">
+        {% for c in categories %}
+          <li>
+            <a href="{{ url_for('category_list', code=c.code) }}">
+              <span>{{ c.name_zh }} <span class="muted small">{{ c.code }}</span></span>
+              <span class="count">{{ cat_counts.get(c.code, 0) }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="side-block">
+      <h3>最多阅读</h3>
+      {% if popular %}
+        <ol class="side-ranking" style="margin:0;padding-left:18px;font-size:13.5px">
+          {% for p in popular %}
+            <li style="padding:5px 0">
+              <a href="{{ url_for('abstract_page', identifier=p.identifier) }}">{{ p.title|truncate(30, True, '…') }}</a>
+              <span class="muted small">（{{ p.views }} 次浏览）</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted small">暂无数据。</p>
+      {% endif %}
+    </div>
+
+    <div class="side-block">
+      <div class="side-card">
+        <h3 style="border:0;padding:0;margin-bottom:8px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);font-family:var(--serif)">成为作者</h3>
+        <p>准备好 PDF 与摘要，几分钟内即可上线，获得可引用的编号 <span class="mono">WY-{{ current_year }}-XXXX</span>。</p>
+        <a class="btn btn-primary" style="width:100%" href="{{ url_for('submit') }}">立即提交</a>
+      </div>
+    </div>
+
+    <div class="side-block">
+      <h3>平台数据</h3>
+      <div class="stat-row"><span>公开论文</span><strong>{{ stats.total }}</strong></div>
+      <div class="stat-row"><span>累计浏览</span><strong>{{ stats.views }}</strong></div>
+      <div class="stat-row"><span>PDF 下载</span><strong>{{ stats.downloads }}</strong></div>
+      <div class="stat-row"><span>学科分类</span><strong>{{ stats.cats_used }}</strong></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

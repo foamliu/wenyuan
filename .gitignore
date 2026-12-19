@@ -1,0 +1,9 @@
+venv/
+data/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 备份件（*.bak.* / *.bak-* / *.bak2.*）不进仓库
+*.bak*

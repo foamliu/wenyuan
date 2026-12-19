@@ -1,0 +1,41 @@
+[Unit]
+Description=WenYuan Preprints (文渊预印本) - Chinese preprint platform
+After=network.target
+
+[Service]
+Type=simple
+User=liuyang
+Group=liuyang
+WorkingDirectory=/home/liuyang/wenyuan
+
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=WY_DATA_DIR=/home/liuyang/wenyuan/data
+Environment=WY_ADMIN_PASSWORD=__ADMIN_PASSWORD__
+Environment=WY_MAX_UPLOAD_MB=50
+
+ExecStart=/home/liuyang/wenyuan/venv/bin/gunicorn \
+    --workers 2 \
+    --threads 4 \
+    --worker-class gthread \
+    --timeout 180 \
+    --graceful-timeout 30 \
+    --bind 127.0.0.1:8501 \
+    --access-logfile /home/liuyang/wenyuan/logs/access.log \
+    --error-logfile /home/liuyang/wenyuan/logs/error.log \
+    --capture-output \
+    app:app
+
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+
+# 基本加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/liuyang/wenyuan/data /home/liuyang/wenyuan/logs
+
+[Install]
+WantedBy=multi-user.target

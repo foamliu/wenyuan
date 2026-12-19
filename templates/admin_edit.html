@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}编辑 {{ paper.identifier }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="layout-full" style="max-width:900px;margin-inline:auto">
+  <div class="crumbs">
+    <a href="{{ url_for('index') }}">首页</a><span>/</span>
+    <a href="{{ url_for('admin_dashboard') }}">管理后台</a><span>/</span>{{ paper.identifier }}
+  </div>
+  <h1>编辑元数据</h1>
+  <p class="page-lead">
+    编号 <span class="mono">{{ paper.identifier }}</span> ·
+    状态 {{ '已公开' if paper.status == 'published' else '已下架' }} ·
+    PDF {{ paper.pdf_size|human_size }}
+  </p>
+
+  {% if errors %}
+    <div class="alert alert-error">
+      <strong>请修正以下问题：</strong>
+      <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <form class="form-card" method="post" action="{{ url_for('admin_edit', identifier=paper.identifier) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="agree" value="yes">
+
+    <div class="field">
+      <label for="title">标题</label>
+      <input type="text" id="title" name="title" value="{{ paper.title }}" maxlength="200" required>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="authors">作者</label>
+        <input type="text" id="authors" name="authors" value="{{ paper.authors }}" required>
+      </div>
+      <div class="field">
+        <label for="affiliation">单位</label>
+        <input type="text" id="affiliation" name="affiliation" value="{{ paper.affiliation }}" maxlength="200">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="category">主分类</label>
+        <select id="category" name="category">
+          {% for c in categories %}
+            <option value="{{ c.code }}" {% if paper.category == c.code %}selected{% endif %}>{{ c.name_zh }}（{{ c.code }}）</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="crosslist">交叉分类</label>
+        <select id="crosslist" name="crosslist">
+          <option value="">无</option>
+          {% for c in categories %}
+            <option value="{{ c.code }}" {% if paper.crosslist == c.code %}selected{% endif %}>{{ c.name_zh }}（{{ c.code }}）</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="abstract">摘要</label>
+      <textarea id="abstract" name="abstract" required>{{ paper.abstract }}</textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="keywords">关键词</label>
+        <input type="text" id="keywords" name="keywords" value="{{ paper.keywords }}" maxlength="300">
+      </div>
+      <div class="field">
+        <label for="comments">备注</label>
+        <input type="text" id="comments" name="comments" value="{{ paper.comments }}" maxlength="200">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="license">许可协议</label>
+        <select id="license" name="license">
+          {% for code, desc in licenses %}
+            <option value="{{ code }}" {% if paper.license == code %}selected{% endif %}>{{ code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="submitter_name">提交人</label>
+        <input type="text" id="submitter_name" name="submitter_name" value="{{ paper.submitter_name }}" maxlength="80">
+      </div>
+    </div>
+    <div class="field">
+      <label for="submitter_email">联系邮箱</label>
+      <input type="email" id="submitter_email" name="submitter_email" value="{{ paper.submitter_email }}" required>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" type="submit">保存修改</button>
+      <a class="btn" href="{{ url_for('abstract_page', identifier=paper.identifier) }}">查看摘要页</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin_dashboard') }}">返回列表</a>
+    </div>
+  </form>
+
+  <form class="form-card" method="post" action="{{ url_for('admin_rekey', identifier=paper.identifier) }}"
+        style="margin-top:20px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="new_identifier">修改编号（兼容 arXiv）</label>
+      <input type="text" id="new_identifier" name="new_identifier" maxlength="64"
+             value="{{ paper.identifier }}" placeholder="例如 2310.08560v2">
+      <div class="hint">
+        改编号会同时重命名 PDF 文件，旧链接立即失效；请先确认没有别处引用旧编号。
+        支持 <span class="mono">2310.08560v2</span>、<span class="mono">hep-th/9901001</span>（斜杠存为连字符）。
+      </div>
+    </div>
+    <button class="btn" type="submit">保存编号</button>
+  </form>
+</div>
+{% endblock %}

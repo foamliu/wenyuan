@@ -1,0 +1,66 @@
+{% macro author_line(p) -%}
+  {%- for a in p.authors|authors -%}
+    <span class="name">{{ a }}</span>{% if not loop.last %}，{% endif %}
+  {%- endfor -%}
+{%- endmacro %}
+
+{% macro paper_item(p) %}
+<article class="paper-item">
+  <div class="id">{{ p.identifier }}</div>
+  <h3><a href="{{ url_for('abstract_page', identifier=p.identifier) }}">{{ p.title }}</a></h3>
+  <div class="authors">{{ author_line(p) }}</div>
+  <p class="excerpt">{{ p.abstract|truncate(230, True, '…') }}</p>
+  <div class="paper-meta">
+    {% if p.category in category_map %}
+      <a class="tag tag-accent" href="{{ url_for('category_list', code=p.category) }}">{{ category_map[p.category].name_zh }}</a>
+    {% endif %}
+    {% if p.crosslist and p.crosslist in category_map %}
+      <span class="tag">{{ category_map[p.crosslist].name_zh }}</span>
+    {% endif %}
+    <span>{{ p.created_at|fmt_date }}</span>
+    {% if p.comments %}<span>· {{ p.comments }}</span>{% endif %}
+    {% if p.views is defined %}<span>· 浏览 {{ p.views }}</span>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro search_item(p, terms) %}
+<article class="paper-item">
+  <div class="id">{{ p.identifier }}</div>
+  <h3><a href="{{ url_for('abstract_page', identifier=p.identifier) }}">{{ p.title|hl(terms) }}</a></h3>
+  <div class="authors">{{ author_line(p) }}</div>
+  <p class="excerpt">{{ p.abstract|hl(terms, 230) }}</p>
+  <div class="paper-meta">
+    {% if p.category in category_map %}
+      <a class="tag tag-accent" href="{{ url_for('category_list', code=p.category) }}">{{ category_map[p.category].name_zh }}</a>
+    {% endif %}
+    <span>{{ p.created_at|fmt_date }}</span>
+    {% if p.keywords %}<span>· 关键词：{{ p.keywords }}</span>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro pager(page, pages, endpoint, cat=None, q=None) %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="分页导航">
+    {% if page > 1 %}
+      <a href="{{ url_for(endpoint, page=page - 1, cat=cat, q=q) }}" rel="prev">上一页</a>
+    {% endif %}
+    {% for p in range(1, pages + 1) %}
+      {% if p == 1 or p == pages or (p >= page - 2 and p <= page + 2) %}
+        {% if p == page %}
+          <span class="current" aria-current="page">{{ p }}</span>
+        {% else %}
+          <a href="{{ url_for(endpoint, page=p, cat=cat, q=q) }}">{{ p }}</a>
+        {% endif %}
+      {% elif p == page - 3 or p == page + 3 %}
+        <span class="ellipsis">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < pages %}
+      <a href="{{ url_for(endpoint, page=page + 1, cat=cat, q=q) }}" rel="next">下一页</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}
+

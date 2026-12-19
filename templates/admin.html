@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}管理后台 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="layout-full">
+  <div class="admin-bar">
+    <strong>管理后台</strong>
+    <span>共 {{ stats.total }} 篇公开论文</span>
+    <span class="spacer"></span>
+    <a href="{{ url_for('index') }}" style="color:#f2efe8;text-decoration:underline">返回站点</a>
+    <form method="post" action="{{ url_for('admin_logout') }}" style="display:inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-sm" type="submit">退出登录</button>
+    </form>
+  </div>
+
+  <form method="get" action="{{ url_for('admin_dashboard') }}"
+        style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+    <input type="search" name="q" value="{{ q }}" placeholder="按编号 / 标题 / 作者筛选" style="flex:1 1 280px">
+    <select name="status" style="flex:0 0 160px">
+      <option value="">全部状态</option>
+      <option value="published" {% if status == 'published' %}selected{% endif %}>已公开</option>
+      <option value="hidden" {% if status == 'hidden' %}selected{% endif %}>已下架</option>
+    </select>
+    <button class="btn" type="submit">筛选</button>
+  </form>
+
+  {% if papers %}
+    <div class="table-wrap">
+      <table class="admin">
+        <thead>
+          <tr>
+            <th>编号</th><th>标题 / 作者</th><th>分类</th><th>状态</th>
+            <th>浏览 / 下载</th><th>提交时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in papers %}
+            <tr>
+              <td class="mono">{{ p.identifier }}</td>
+              <td class="title-cell">
+                <a href="{{ url_for('abstract_page', identifier=p.identifier) }}">{{ p.title|truncate(46, True, '…') }}</a>
+                <div class="small muted">{{ p.authors|truncate(48, True, '…') }}</div>
+              </td>
+              <td class="small">{{ p.category }}</td>
+              <td>
+                {% if p.status == 'published' %}
+                  <span class="badge badge-ok">已公开</span>
+                {% else %}
+                  <span class="badge badge-hidden">已下架</span>
+                {% endif %}
+                {% if p.featured %}<span class="badge badge-feature">推荐</span>{% endif %}
+              </td>
+              <td class="small mono">{{ p.views }} / {{ p.downloads }}</td>
+              <td class="small">{{ p.created_at|fmt_date }}</td>
+              <td>
+                <div class="actions">
+                  <form method="post" action="{{ url_for('admin_toggle', identifier=p.identifier) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm" type="submit">{{ '下架' if p.status == 'published' else '恢复' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_feature', identifier=p.identifier) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm" type="submit">{{ '取消推荐' if p.featured else '推荐' }}</button>
+                  </form>
+                  <a class="btn btn-sm" href="{{ url_for('admin_edit', identifier=p.identifier) }}">编辑</a>
+                  <form method="post" action="{{ url_for('admin_delete', identifier=p.identifier) }}"
+                        data-confirm="确定彻底删除 {{ p.identifier }} 及其 PDF？此操作不可恢复。">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-danger" type="submit">删除</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">没有符合条件的论文。</div>
+  {% endif %}
+
+  <div class="section-head" style="margin-top:36px"><h2>最近操作</h2></div>
+  {% if logs %}
+    <ul class="log-list" style="margin-top:12px">
+      {% for l in logs %}
+        <li>{{ l.created_at }} · {{ l.action }} · {{ l.target }} · {{ l.ip }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted small">暂无操作记录。</p>
+  {% endif %}
+</div>
+{% endblock %}

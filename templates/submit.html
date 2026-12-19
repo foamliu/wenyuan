@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}提交论文 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('index') }}">首页</a><span>/</span>提交论文</div>
+    <h1>提交论文</h1>
+    <p class="page-lead">
+      填写元数据并上传 PDF，提交后立即公开并获得编号。请确认你拥有该论文的发布权利。
+    </p>
+
+    {% if errors %}
+      <div class="alert alert-error">
+        <strong>请修正以下问题：</strong>
+        <ul>
+          {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form class="form-card" method="post" action="{{ url_for('submit') }}" enctype="multipart/form-data" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="honeypot" aria-hidden="true">
+        <label>网站<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <div class="field">
+        <label for="title">论文标题<span class="req">*</span></label>
+        <input type="text" id="title" name="title" maxlength="200" required
+               value="{{ form.get('title', '') }}" placeholder="例如：面向中文长文本的分层检索增强生成方法">
+        <div class="hint">请使用完整、正式的中文标题（4–200 字）。</div>
+      </div>
+
+      <div class="field">
+        <label for="identifier">论文编号（可选）</label>
+        <input type="text" id="identifier" name="identifier" maxlength="64"
+               value="{{ form.get('identifier', '') }}" placeholder="例如 2310.08560v2">
+        <div class="hint">
+          留空则由平台自动分配 <span class="mono">WY-{{ current_year }}-NNNN</span>。
+          支持 arXiv 编号（如 <span class="mono">2310.08560v2</span>、<span class="mono">hep-th/9901001</span>），
+          便于与原文一一对应；旧式编号中的斜杠会存为连字符（<span class="mono">hep-th-9901001</span>）。编号一经公开即为该论文的固定引用地址。
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="authors">作者<span class="req">*</span></label>
+          <input type="text" id="authors" name="authors" required
+                 value="{{ form.get('authors', '') }}" placeholder="张三，李四，王五">
+          <div class="hint">多位作者用中文或英文逗号分隔。</div>
+        </div>
+        <div class="field">
+          <label for="affiliation">作者单位</label>
+          <input type="text" id="affiliation" name="affiliation" maxlength="200"
+                 value="{{ form.get('affiliation', '') }}" placeholder="某某大学计算机学院">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="category">主分类<span class="req">*</span></label>
+          <select id="category" name="category" required>
+            <option value="">请选择学科分类</option>
+            {% for c in categories %}
+              <option value="{{ c.code }}" {% if form.get('category') == c.code %}selected{% endif %}>
+                {{ c.name_zh }}（{{ c.code }}）
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="crosslist">交叉分类（可选）</label>
+          <select id="crosslist" name="crosslist">
+            <option value="">无</option>
+            {% for c in categories %}
+              <option value="{{ c.code }}" {% if form.get('crosslist') == c.code %}selected{% endif %}>
+                {{ c.name_zh }}（{{ c.code }}）
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="abstract">摘要<span class="req">*</span></label>
+        <textarea id="abstract" name="abstract" required maxlength="5000"
+                  placeholder="请粘贴中文摘要（建议 200–1500 字，至少 50 字）。">{{ form.get('abstract', '') }}</textarea>
+        <div class="hint"><span id="abstract-count">0</span> / 5000 字符</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="keywords">关键词</label>
+          <input type="text" id="keywords" name="keywords" maxlength="300"
+                 value="{{ form.get('keywords', '') }}" placeholder="大语言模型，信息检索，长文本">
+          <div class="hint">用逗号分隔，建议 3–6 个。</div>
+        </div>
+        <div class="field">
+          <label for="comments">备注（页数 / 图表数 / 会议信息）</label>
+          <input type="text" id="comments" name="comments" maxlength="200"
+                 value="{{ form.get('comments', '') }}" placeholder="18 页，7 图，投稿至 CCL 2026">
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">许可协议<span class="req">*</span></span>
+        <ul class="radio-list">
+          {% for code, desc in licenses %}
+            <li>
+              <input type="radio" id="lic-{{ loop.index }}" name="license" value="{{ code }}"
+                     {% if form.get('license', 'CC BY 4.0') == code %}checked{% endif %}>
+              <label for="lic-{{ loop.index }}"><strong>{{ code }}</strong><br><span class="muted small">{{ desc }}</span></label>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="pdf">论文 PDF<span class="req">*</span></label>
+        <div class="file-drop" data-max="{{ max_upload_mb }}">
+          仅支持 .pdf，单文件不超过 {{ max_upload_mb }} MB；建议 300 页以内。
+          <input type="file" id="pdf" name="pdf" accept="application/pdf,.pdf" required>
+          <div class="hint" id="file-info">未选择文件</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="submitter_name">提交人姓名<span class="req">*</span></label>
+          <input type="text" id="submitter_name" name="submitter_name" required maxlength="80"
+                 value="{{ form.get('submitter_name', '') }}" placeholder="用于内容核查，不会公开显示">
+        </div>
+        <div class="field">
+          <label for="submitter_email">联系邮箱<span class="req">*</span></label>
+          <input type="email" id="submitter_email" name="submitter_email" required maxlength="120"
+                 value="{{ form.get('submitter_email', '') }}" placeholder="you@example.edu.cn">
+          <div class="hint">仅管理员可见，用于撤稿或侵权申诉。</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="checkline" for="agree">
+          <input type="checkbox" id="agree" name="agree" value="yes" {% if form.get('agree') == 'yes' %}checked{% endif %} required>
+          <span>我确认已阅读并同意<a href="{{ url_for('about') }}#disclaimer" target="_blank">《免责与内容责任声明》</a>，并承诺：<br>① 我拥有该论文的完整著作权或已获得原作者合法授权；<br>② <strong>不上传未经授权的他人作品译本或改编件</strong>；<br>③ 内容不含涉密、违法、抄袭或侵权信息；<br>④ 因上传行为引发的一切法律责任<strong>由我本人承担</strong>。</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-primary" type="submit">提交并公开</button>
+        <span class="small muted">提交即表示同意平台规则；如需撤稿请联系管理员。</span>
+      </div>
+    </form>
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>提交前检查</h3>
+      <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:2">
+        <li>PDF 已生成并可正常打开</li>
+        <li>标题与摘要为中文，且与正文一致</li>
+        <li>作者顺序与署名单位正确</li>
+        <li>不含涉密、侵权或违法内容</li>
+      </ul>
+    </div>
+    <div class="side-block">
+      <h3>流程说明</h3>
+      <p class="small muted" style="margin:0">
+        提交后论文立即公开，平台会自动抽取 PDF 正文用于全文检索。
+        编号优先使用你指定的编号（推荐与 arXiv 编号一致），留空则自动分配
+        <span class="mono">WY-{{ current_year }}-NNNN</span>，可用于论文引用。管理员可对违规内容下架。
+      </p>
+    </div>
+    <div class="side-block">
+      <div class="side-card">
+        <p>同一份 PDF 只能提交一次；如需更新版本，请调整内容后重新提交，并在备注中说明版本信息。</p>
+        <a class="btn" style="width:100%" href="{{ url_for('about') }}#guidelines">阅读提交指南</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('static', filename='submit.js') }}" defer></script>
+{% endblock %}
+

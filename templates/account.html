@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}我的账号 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="login-shell">
+  <h1 style="font-size:24px">我的账号</h1>
+  <p class="page-lead">当前登录：{{ user.email }}</p>
+
+  <div class="form-card">
+    <div class="field">
+      <label>显示名称</label>
+      <p style="margin:6px 0 0">{{ user.name }}</p>
+    </div>
+    <div class="field">
+      <label>账号类型</label>
+      <p style="margin:6px 0 0">
+        {% if user.is_admin %}管理员{% else %}普通用户{% endif %}
+      </p>
+    </div>
+    <div class="field">
+      <label>用户 ID</label>
+      <p style="margin:6px 0 0" class="mono">{{ user.id }}</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('user_auth.logout') }}" style="margin-top:16px">
+    <button class="btn" type="submit" style="width:100%">退出登录</button>
+  </form>
+</div>
+{% endblock %}

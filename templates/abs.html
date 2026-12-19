@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "macros.html" import author_line %}
+
+{% block title %}{{ paper.title }} · {{ paper.identifier }}{% endblock %}
+{% block description %}{{ paper.abstract|truncate(180, True, '…') }}{% endblock %}
+{% block og_title %}{{ paper.title }}{% endblock %}
+{% block og_description %}{{ paper.abstract|truncate(160, True, '…') }}{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <div class="crumbs">
+      <a href="{{ url_for('index') }}">首页</a><span>/</span>
+      <a href="{{ url_for('category_list', code=paper.category) }}">{{ category_map[paper.category].name_zh }}</a>
+      <span>/</span>{{ paper.identifier }}
+    </div>
+
+    <header class="abs-head">
+      <div class="id mono" style="color:var(--accent)">预印本编号 {{ paper.identifier }}</div>
+      <h1>{{ paper.title }}</h1>
+      <div class="abs-authors">{{ author_line(paper) }}</div>
+      {% if paper.affiliation %}<div class="abs-affil">{{ paper.affiliation }}</div>{% endif %}
+      <div class="abs-tags">
+        <a class="tag tag-accent" href="{{ url_for('category_list', code=paper.category) }}">
+          {{ category_map[paper.category].name_zh }}（{{ paper.category }}）
+        </a>
+        {% if paper.crosslist and paper.crosslist in category_map %}
+          <span class="tag">交叉：{{ category_map[paper.crosslist].name_zh }}</span>
+        {% endif %}
+        {% for kw in paper.keywords|keywords %}
+          <a class="tag" href="{{ url_for('search', q=kw) }}">{{ kw }}</a>
+        {% endfor %}
+        {% if paper.featured %}<span class="tag" style="background:#fdf6e5;border-color:#e6d3a3;color:#8a5a00">编辑推荐</span>{% endif %}
+      </div>
+    </header>
+
+    <div class="abstract-label">摘要 / Abstract</div>
+    <div class="abstract-text">{{ paper.abstract }}</div>
+
+    <div class="abs-actions">
+      <a class="btn btn-primary" href="{{ url_for('pdf_download', identifier=paper.identifier) }}" rel="nofollow">
+        下载 PDF（{{ paper.pdf_size|human_size }}）
+      </a>
+      <a class="btn" href="{{ url_for('pdf_view', identifier=paper.identifier) }}" target="_blank" rel="noopener">
+        新窗口打开 PDF
+      </a>
+      <button class="btn" type="button" data-copy-target="bibtex-block">复制引用（BibTeX）</button>
+      <a class="btn btn-ghost" href="{{ url_for('category_list', code=paper.category) }}">返回分类</a>
+    </div>
+
+    <div class="abstract-label">论文信息</div>
+    <table class="meta-table">
+      <tr><th>编号</th><td class="mono">{{ paper.identifier }}</td></tr>
+      <tr><th>提交时间</th><td>{{ paper.created_at|fmt_date(true) }}（北京时间）</td></tr>
+      <tr><th>学科分类</th><td>{{ category_map[paper.category].name_zh }}（{{ paper.category }}）{% if paper.crosslist %}；交叉 {{ paper.crosslist }}{% endif %}</td></tr>
+      {% if paper.keywords %}<tr><th>关键词</th><td>{{ paper.keywords }}</td></tr>{% endif %}
+      {% if paper.comments %}<tr><th>备注</th><td>{{ paper.comments }}</td></tr>{% endif %}
+      <tr><th>页数</th><td>{{ paper.page_count or '—' }}{% if paper.page_count %} 页{% endif %}</td></tr>
+      <tr><th>文件</th><td>{{ paper.pdf_size|human_size }} · PDF</td></tr>
+      <tr><th>许可协议</th><td>{{ paper.license }}</td></tr>
+      <tr><th>提交人</th><td>{{ paper.submitter_name or '—' }}</td></tr>
+      <tr><th>数据</th><td>浏览 {{ paper.views }} 次 · 下载 {{ paper.downloads }} 次</td></tr>
+    </table>
+
+    <div class="abstract-label">引用格式</div>
+    <div class="code-block" id="bibtex-block">{{ bibtex }}</div>
+
+    <div class="pdf-shell" id="pdf-preview">
+      <div class="section-head" style="margin-bottom:12px">
+        <h2>在线预览</h2>
+        <a class="more" href="{{ url_for('pdf_view', identifier=paper.identifier) }}" target="_blank" rel="noopener">在新标签页查看 →</a>
+      </div>
+      <div class="pdf-placeholder" data-pdf-src="{{ url_for('pdf_view', identifier=paper.identifier) }}#view=FitH">
+        <p>PDF 共 {{ paper.page_count or '—' }} 页、{{ paper.pdf_size|human_size }}。为避免一次性加载大文件，
+          点击下方按钮后再载入内嵌预览。</p>
+        <button class="btn btn-primary" type="button" data-load-pdf>加载在线预览</button>
+      </div>
+      <p class="small muted" style="margin-top:8px">
+        若预览无法显示，请点击上方「下载 PDF」或「新窗口打开 PDF」。
+      </p>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>本页操作</h3>
+      <ul class="cat-nav">
+        <li><a href="{{ url_for('pdf_download', identifier=paper.identifier) }}"><span>下载 PDF</span></a></li>
+        <li><a href="{{ url_for('pdf_view', identifier=paper.identifier) }}" target="_blank" rel="noopener"><span>在线打开</span></a></li>
+        <li><a href="#bibtex-block"><span>BibTeX 引用</span></a></li>
+        <li><a href="{{ url_for('search', q=paper.keywords.split(',')[0].strip() if paper.keywords else paper.title[:12]) }}"><span>检索相关</span></a></li>
+      </ul>
+    </div>
+
+    {% if notes %}
+    <div class="side-block side-notes" id="discussion">
+      <h3>讨论</h3>
+      {% for n in notes %}
+      <details class="note-item note-{{ n.kind }}"{% if loop.first %} open{% endif %}>
+        <summary>
+          <span class="note-title">{% if n.kind == 'question' %}问题{% else %}{{ n.title or '作者回复' }}{% endif %}</span>
+        </summary>
+        <div class="note-body">
+          <ul class="note-bullets">
+          {% for line in n.body|strip_enum %}
+            {% if not line.startswith('（以上') %}<li>{{ line }}</li>{% endif %}
+          {% endfor %}
+          </ul>
+          {% for line in n.body|strip_enum %}
+            {% if line.startswith('（以上') %}<p class="note-footnote muted small">{{ line }}</p>{% endif %}
+          {% endfor %}
+          {% if n.kind == 'reply' and n.author %}<div class="note-author muted small">— {{ n.author }}</div>{% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="side-block">
+      <h3>同分类最新</h3>
+      {% if related %}
+        <ul style="margin:0;padding-left:18px;font-size:13.5px">
+          {% for r in related %}
+            <li style="padding:6px 0">
+              <a href="{{ url_for('abstract_page', identifier=r.identifier) }}">{{ r.title|truncate(32, True, '…') }}</a>
+              <div class="muted small mono">{{ r.identifier }} · {{ r.created_at|fmt_date }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted small">该分类暂无其他论文。</p>
+      {% endif %}
+    </div>
+
+    <div class="side-block">
+      <div class="side-card">
+        <p>发现错误或有更新版本？可通过提交人邮箱联系作者，或由管理员下架有问题的内容。</p>
+        <a class="btn" style="width:100%" href="{{ url_for('about') }}#contact">内容申诉</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

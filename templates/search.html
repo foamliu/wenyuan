@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros.html" import search_item, pager %}
+
+{% block title %}{% if q %}检索「{{ q }}」· {{ site_name }}{% else %}检索 · {{ site_name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('index') }}">首页</a><span>/</span>检索</div>
+    <h1>检索预印本</h1>
+
+    <form action="{{ url_for('search') }}" method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 20px">
+      <input type="search" name="q" value="{{ q }}" placeholder="输入关键词，例如：大语言模型、扩散模型、图神经网络"
+             aria-label="检索词" style="flex:1 1 320px" autofocus>
+      <select name="cat" aria-label="限定分类" style="flex:0 0 190px">
+        <option value="">全部分类</option>
+        {% for c in categories %}
+          <option value="{{ c.code }}" {% if category and category.code == c.code %}selected{% endif %}>
+            {{ c.name_zh }}（{{ c.code }}）
+          </option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">检索</button>
+    </form>
+
+    {% if q %}
+      <p class="search-summary">
+        关键词 <strong>{{ q }}</strong>{% if category %} · 分类 <strong>{{ category.name_zh }}</strong>{% endif %}
+        · 命中 <strong>{{ total }}</strong> 篇
+        <span class="muted small">（检索范围：标题 / 作者 / 摘要 / 关键词 / PDF 全文）</span>
+      </p>
+      {% if terms|length > 1 %}
+        <div class="chip-row">
+          {% for t in terms %}<span class="chip">{{ t }}</span>{% endfor %}
+        </div>
+      {% endif %}
+
+      {% if results %}
+        {% for p in results %}{{ search_item(p, terms) }}{% endfor %}
+        {{ pager(page, pages, 'search', cat=category.code if category else None, q=q) }}
+      {% else %}
+        <div class="empty">
+          没有找到与「{{ q }}」匹配的论文。<br>
+          试试更短的关键词、同义说法，或去掉分类限制。
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty" style="text-align:left">
+        <strong>检索提示</strong>
+        <ul style="margin:10px 0 0;padding-left:20px;line-height:2">
+          <li>多个关键词用空格分隔，结果为「同时包含」这些词（AND）。</li>
+          <li>支持检索标题、作者、摘要、关键词，以及 PDF 抽取出的正文。</li>
+          <li>示例：<a href="{{ url_for('search', q='大语言模型') }}">大语言模型</a>、
+              <a href="{{ url_for('search', q='扩散模型') }}">扩散模型</a>、
+              <a href="{{ url_for('search', q='强化学习') }}">强化学习</a></li>
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>按分类检索</h3>
+      <ul class="cat-nav">
+        {% for c in categories[:10] %}
+          <li>
+            <a href="{{ url_for('search', q=q or c.name_zh, cat=c.code) }}">
+              <span>{{ c.name_zh }}</span><span class="count">{{ cat_counts.get(c.code, 0) }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="side-block">
+      <h3>热门检索</h3>
+      <div class="chip-row" style="margin:0">
+        {% for kw in ['大语言模型', '多模态', '扩散模型', '强化学习', '知识图谱', '联邦学习', '量子计算'] %}
+          <a class="chip" href="{{ url_for('search', q=kw) }}">{{ kw }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

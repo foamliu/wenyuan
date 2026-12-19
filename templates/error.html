@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="layout-full" style="max-width:720px">
+  <div class="crumbs"><a href="{{ url_for('index') }}">首页</a><span>/</span>错误 {{ code }}</div>
+  <h1 style="font-size:64px;margin:0;color:var(--accent);font-family:var(--serif)">{{ code }}</h1>
+  <p class="page-lead" style="font-size:17px">{{ msg }}</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+    <a class="btn btn-primary" href="{{ url_for('index') }}">返回首页</a>
+    <a class="btn" href="{{ url_for('search') }}">检索论文</a>
+    <a class="btn btn-ghost" href="{{ url_for('submit') }}">提交论文</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "macros.html" import paper_item, pager %}
+
+{% block title %}{{ category.name_zh }}（{{ category.code }}）· {{ site_name }}{% endblock %}
+{% block description %}{{ category.description }} 共 {{ total }} 篇中文预印本，可在 {{ site_name }} 免费浏览与下载。{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <div>
+    <div class="crumbs">
+      <a href="{{ url_for('index') }}">首页</a><span>/</span>{{ category.name_zh }}
+    </div>
+    <h1>{{ category.name_zh }} <span class="muted" style="font-size:16px;font-family:var(--mono)">{{ category.code }}</span></h1>
+    <p class="page-lead">{{ category.description }}　　共 <strong>{{ total }}</strong> 篇预印本。</p>
+
+    <div class="chip-row" aria-label="切换学科">
+      {% for c in categories %}
+        <a class="chip {% if c.code == category.code %}active{% endif %}"
+           href="{{ url_for('category_list', code=c.code) }}">{{ c.name_zh }}</a>
+      {% endfor %}
+    </div>
+
+    {% if papers %}
+      {% for p in papers %}{{ paper_item(p) }}{% endfor %}
+      {{ pager(page, pages, 'category_list', cat=category.code) }}
+    {% else %}
+      <div class="empty">
+        该分类下还没有预印本。<a href="{{ url_for('submit') }}">提交第一篇 →</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="sidebar">
+    <div class="side-block">
+      <h3>本类统计</h3>
+      <div class="stat-row"><span>论文数量</span><strong>{{ total }}</strong></div>
+      <div class="stat-row"><span>页码</span><strong>{{ page }} / {{ pages }}</strong></div>
+      <div class="stat-row"><span>英文名</span><span class="small">{{ category.name_en }}</span></div>
+    </div>
+
+    <div class="side-block">
+      <h3>按时间浏览</h3>
+      <ul class="cat-nav">
+        <li><a href="{{ url_for('category_list', code=category.code) }}"><span>最新提交</span><span class="count">NEW</span></a></li>
+        <li><a href="{{ url_for('search', q=category.name_zh) }}"><span>检索「{{ category.name_zh }}」</span></a></li>
+        <li><a href="{{ url_for('rss') }}"><span>RSS 订阅全部</span></a></li>
+      </ul>
+    </div>
+
+    <div class="side-block">
+      <div class="side-card">
+        <p>有 {{ category.name_zh }}方向的新工作？提交后可立即获得编号并进入本分类列表。</p>
+        <a class="btn btn-primary" style="width:100%" href="{{ url_for('submit') }}">提交到 {{ category.code }}</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
