@@ -10,7 +10,7 @@
 <meta property="og:title" content="{% block og_title %}{{ site_name }} · {{ site_tagline }}{% endblock %}">
 <meta property="og:description" content="{% block og_description %}{{ site_desc }}{% endblock %}">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261219b">
 <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="{{ site_name }} 最新预印本" href="{{ url_for('rss') }}">
 {% block head_extra %}{% endblock %}

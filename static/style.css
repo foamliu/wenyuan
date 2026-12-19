@@ -111,6 +111,7 @@ img, svg { max-width: 100%; }
 .top-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; margin-left: auto; }
 .top-nav a { color: var(--ink-soft); }
 .top-nav a:hover { color: var(--accent); text-decoration: none; }
+.top-nav a.btn-primary, .top-nav a.btn-primary:hover { color: #fff; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 16px;
